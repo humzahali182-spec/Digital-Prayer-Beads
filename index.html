@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🌊 المسبحة الإلكترونية الديناميكية</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+
+  :root {
+    --accent:#00d2ff;
+    --gold:#ffd700;
+    --fire:#ff4500;
+    --bg1:#0d1b2a;
+    --bg2:#1b263b;
+  }
+
+  html, body {
+    height:100%;
+    overflow:hidden;
+    background:#050a14;
+    color:#e0e0e0;
+    font-family:'Segoe UI', Tahoma, sans-serif;
+  }
+
+  #waves {
+    position:fixed; inset:0; width:100%; height:100%;
+    z-index:0; pointer-events:none;
+  }
+
+  .app {
+    position:relative; z-index:2;
+    height:100%;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    padding:16px;
+  }
+
+  .panel {
+    width:100%; max-width:460px;
+    background:rgba(13,27,42,0.75);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(0,210,255,0.3);
+    border-radius:28px;
+    padding:22px;
+    box-shadow:0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(0,210,255,0.15);
+    text-align:center;
+  }
+
+  h1 {
+    font-size:20px; color:var(--accent);
+    margin-bottom:4px;
+  }
+  .subtitle {
+    font-size:12px; color:#8090a0; margin-bottom:16px;
+  }
+
+  /* دائرة العدّاد */
+  .circle-wrap {
+    position:relative;
+    width:210px; height:210px;
+    margin:0 auto 18px;
+  }
+  .circle-ring {
+    position:absolute; inset:0;
+    border-radius:50%;
+    border:6px solid var(--accent);
+    background:radial-gradient(circle at 30% 25%, #123456, var(--bg1));
+    box-shadow:0 0 35px rgba(0,210,255,0.4), inset 0 0 40px rgba(0,210,255,0.15);
+    transition:border-color .2s, box-shadow .2s, transform .12s;
+  }
+  .circle-ring.pulse {
+    border-color:var(--fire);
+    box-shadow:0 0 60px rgba(255,69,0,0.7), inset 0 0 40px rgba(255,69,0,0.3);
+    transform:scale(1.04);
+  }
+  .count-num {
+    position:absolute; top:50%; left:50%;
+    transform:translate(-50%,-58%);
+    font-size:64px; font-weight:900;
+    color:var(--gold);
+    text-shadow:0 0 24px rgba(255,215,0,0.6);
+    line-height:1;
+    transition:transform .12s;
+  }
+  .count-num.bump {
+    transform:translate(-50%,-58%) scale(1.18);
+  }
+  .count-label {
+    position:absolute; top:50%; left:50%;
+    transform:translate(-50%,44px);
+    font-size:14px; color:#8090a0;
+  }
+
+  /* شريط التقدم */
+  .progress-wrap {
+    width:100%; height:10px;
+    background:rgba(255,255,255,0.08);
+    border-radius:10px; overflow:hidden;
+    margin-bottom:14px;
+  }
+  .progress-fill {
+    height:100%; width:0%;
+    background:linear-gradient(90deg, var(--accent), var(--gold));
+    border-radius:10px;
+    transition:width .2s ease;
+  }
+
+  /* زر التسبيح */
+  .tasbih-btn {
+    width:100%; padding:18px;
+    border:none; border-radius:18px;
+    background:linear-gradient(135deg, #00d2ff, #0077cc);
+    color:#002233; font-size:20px; font-weight:900;
+    cursor:pointer;
+    box-shadow:0 10px 30px rgba(0,210,255,0.45), inset 0 2px 0 rgba(255,255,255,0.35);
+    transition:transform .1s, background .2s;
+    margin-bottom:12px;
+    touch-action:manipulation;
+  }
+  .tasbih-btn:active, .tasbih-btn.pressed {
+    transform:scale(0.96);
+    background:linear-gradient(135deg, #ff6b00, #cc3300);
+    color:#fff;
+    box-shadow:0 4px 16px rgba(255,107,0,0.7);
+  }
+
+  /* الأزرار */
+  .row-btns {
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:8px; margin-bottom:12px;
+  }
+  .mini-btn {
+    padding:11px 4px;
+    border:1px solid rgba(0,210,255,0.4);
+    border-radius:12px;
+    background:rgba(30,58,95,0.65);
+    color:#e0e0e0; font-size:12px; font-weight:700;
+    cursor:pointer;
+    transition:all .2s;
+    font-family:inherit;
+    touch-action:manipulation;
+  }
+  .mini-btn:hover {
+    background:rgba(0,210,255,0.25);
+    border-color:var(--accent);
+  }
+  .mini-btn:active { transform:scale(0.94); }
+  .mini-btn.auto-on {
+    background:linear-gradient(135deg,#ffd700,#ff9500);
+    color:#221100; border-color:#ffd700;
+  }
+
+  .total-box {
+    background:rgba(0,0,0,0.35);
+    border-radius:12px;
+    padding:10px;
+    font-size:13px; color:#8090a0;
+    display:flex; justify-content:space-around;
+  }
+  .total-box b { color:var(--accent); font-size:15px; }
+
+  /* ثيمات */
+  .theme-row {
+    display:flex; gap:6px; justify-content:center; margin-bottom:14px;
+  }
+  .theme-dot {
+    width:22px; height:22px; border-radius:50%;
+    border:2px solid rgba(255,255,255,0.3);
+    cursor:pointer; transition:transform .2s;
+  }
+  .theme-dot:hover { transform:scale(1.15); }
+  .theme-dot.active { border-color:#fff; box-shadow:0 0 12px #fff; }
+
+  /* احتفالية */
+  .celebration {
+    position:fixed; top:50%; left:50%;
+    transform:translate(-50%,-50%) scale(0.4);
+    font-size:34px; font-weight:900;
+    color:var(--gold);
+    text-shadow:0 0 30px rgba(255,215,0,0.9);
+    pointer-events:none; opacity:0; z-index:100;
+    transition:all .4s cubic-bezier(0.34,1.56,0.64,1);
+    white-space:nowrap;
+  }
+  .celebration.show {
+    opacity:1;
+    transform:translate(-50%,-50%) scale(1);
+  }
+
+  /* Toast */
+  #toast {
+    position:fixed; bottom:30px; left:50%;
+    transform:translateX(-50%) translateY(120px);
+    background:linear-gradient(90deg,#ffd700,#ff9500);
+    color:#221100; padding:10px 24px;
+    border-radius:30px; font-weight:800; font-size:13px;
+    box-shadow:0 10px 30px rgba(255,180,0,0.5);
+    transition:transform .4s;
+    z-index:500; pointer-events:none;
+  }
+  #toast.show { transform:translateX(-50%) translateY(0); }
+
+  /* قطرات */
+  .ripple {
+    position:fixed;
+    border-radius:50%;
+    border:2px solid var(--accent);
+    pointer-events:none;
+    z-index:1;
+    animation:rippleAnim .9s ease-out forwards;
+  }
+  @keyframes rippleAnim {
+    0% { width:10px; height:10px; opacity:.9; }
+    100% { width:160px; height:160px; opacity:0; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="waves"></canvas>
+
+<div class="app">
+  <div class="panel">
+    <h1>🌊 المسبحة الإلكترونية</h1>
+    <div class="subtitle">اضغط • استمر بالضغط • أو استخدم الوضع التلقائي</div>
+
+    <div class="theme-row">
+      <div class="theme-dot active" data-theme="water" style="background:linear-gradient(135deg,#00d2ff,#0077cc);" title="مائي"></div>
+      <div class="theme-dot" data-theme="fire" style="background:linear-gradient(135deg,#ff4500,#cc3300);" title="ناري"></div>
+      <div class="theme-dot" data-theme="emerald" style="background:linear-gradient(135deg,#00e676,#00b248);" title="زمردي"></div>
+      <div class="theme-dot" data-theme="gold" style="background:linear-gradient(135deg,#ffd700,#cc9900);" title="ذهبي"></div>
+      <div class="theme-dot" data-theme="purple" style="background:linear-gradient(135deg,#9d4edd,#6a00b5);" title="بنفسجي"></div>
+    </div>
+
+    <div class="circle-wrap">
+      <div class="circle-ring" id="circleRing"></div>
+      <div class="count-num" id="countNum">0</div>
+      <div class="count-label" id="countLabel">من 33</div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <button class="tasbih-btn" id="tasbihBtn">✅ سبّح</button>
+
+    <div class="row-btns">
+      <button class="mini-btn" id="resetBtn">🔄 تصفير</button>
+      <button class="mini-btn" id="autoBtn">⚡ تلقائي</button>
+      <button class="mini-btn" id="targetBtn">🎯 الهدف</button>
+    </div>
+
+    <div class="total-box">
+      <span>الإجمالي: <b id="totalCount">0</b></span>
+      <span>الدورات: <b id="cyclesCount">0</b></span>
+    </div>
+  </div>
+</div>
+
+<div class="celebration" id="celebration">🎉 أكملت الهدف! 🎉</div>
+<div id="toast">تم!</div>
+
+<script>
+/* ============================================================
+   🌊 Dynamic Prayer Beads
+============================================================ */
+
+const state = {
+  count: 0,
+  target: 33,
+  total: 0,
+  cycles: 0,
+  pressing: false,
+  pressTimer: null,
+  autoMode: false,
+  autoTimer: null,
+  theme: 'water'
+};
+
+// ---- تحميل / حفظ ----
+function loadData() {
+  try {
+    const raw = localStorage.getItem('prayerDataV2');
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    state.count = d.count || 0;
+    state.target = d.target || 33;
+    state.total = d.total || 0;
+    state.cycles = d.cycles || 0;
+  } catch(e) {}
+}
+function saveData(silent = true) {
+  try {
+    localStorage.setItem('prayerDataV2', JSON.stringify({
+      count: state.count, target: state.target,
+      total: state.total, cycles: state.cycles
+    }));
+  } catch(e) {}
+  if (!silent) toast('💾 تم الحفظ');
+}
+
+// ---- Toast ----
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ---- تحديث الواجهة ----
+function updateUI() {
+  document.getElementById('countNum').textContent = state.count;
+  document.getElementById('countLabel').textContent = `من ${state.target}`;
+  document.getElementById('totalCount').textContent = state.total;
+  document.getElementById('cyclesCount').textContent = state.cycles;
+  const pct = Math.min(100, (state.count / state.target) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// ---- الزيادة ----
+function increment() {
+  state.count++;
+  const numEl = document.getElementById('countNum');
+  const ringEl = document.getElementById('circleRing');
+  numEl.classList.add('bump');
+  ringEl.classList.add('pulse');
+  setTimeout(() => {
+    numEl.classList.remove('bump');
+    ringEl.classList.remove('pulse');
+  }, 180);
+
+  playBeep(520, 0.05);
+
+  if (state.count >= state.target) {
+    state.cycles++;
+    state.total += state.target;
+    state.count = 0;
+    celebrate();
+    playBeep(880, 0.15);
+    setTimeout(() => playBeep(1100, 0.2), 120);
+  }
+
+  updateUI();
+  saveData(true);
+}
+
+// ---- احتفالية ----
+function celebrate() {
+  const c = document.getElementById('celebration');
+  c.classList.add('show');
+  setTimeout(() => c.classList.remove('show'), 1500);
+}
+
+// ---- الضغط المستمر ----
+function startPress(e) {
+  if (e) e.preventDefault();
+  if (state.pressing) return;
+  state.pressing = true;
+  document.getElementById('tasbihBtn').classList.add('pressed');
+  increment();
+  state.pressTimer = setInterval(() => {
+    if (state.pressing) increment();
+  }, 110);
+}
+function stopPress() {
+  state.pressing = false;
+  document.getElementById('tasbihBtn').classList.remove('pressed');
+  if (state.pressTimer) {
+    clearInterval(state.pressTimer);
+    state.pressTimer = null;
+  }
+}
+
+// ---- ربط الأحداث (يدعم اللمس والماوس معاً) ----
+const btn = document.getElementById('tasbihBtn');
+btn.addEventListener('mousedown', startPress);
+btn.addEventListener('mouseup', stopPress);
+btn.addEventListener('mouseleave', stopPress);
+btn.addEventListener('touchstart', startPress, {passive:false});
+btn.addEventListener('touchend', stopPress);
+btn.addEventListener('touchcancel', stopPress);
+
+// ---- الوضع التلقائي ----
+function toggleAuto() {
+  state.autoMode = !state.autoMode;
+  const autoBtn = document.getElementById('autoBtn');
+  if (state.autoMode) {
+    autoBtn.classList.add('auto-on');
+    autoBtn.textContent = '⏸ إيقاف';
+    toast('⚡ الوضع التلقائي مفعّل');
+    state.autoTimer = setInterval(() => {
+      if (state.autoMode) increment();
+    }, 700);
+  } else {
+    autoBtn.classList.remove('auto-on');
+    autoBtn.textContent = '⚡ تلقائي';
+    toast('⏸ تم إيقاف التلقائي');
+    if (state.autoTimer) {
+      clearInterval(state.autoTimer);
+      state.autoTimer = null;
+    }
+  }
+}
+document.getElementById('autoBtn').addEventListener('click', toggleAuto);
+
+// ---- تصفير ----
+document.getElementById('resetBtn').addEventListener('click', () => {
+  state.count = 0;
+  updateUI();
+  saveData(true);
+  toast('🔄 تم التصفير');
+});
+
+// ---- تغيير الهدف ----
+document.getElementById('targetBtn').addEventListener('click', () => {
+  const v = prompt('أدخل الهدف الجديد:', state.target);
+  if (!v) return;
+  const n = parseInt(v);
+  if (isNaN(n) || n <= 0) { toast('⚠️ رقم غير صالح'); return; }
+  state.target = n;
+  state.count = 0;
+  updateUI();
+  saveData(true);
+  toast(`🎯 الهدف: ${n}`);
+});
+
+// ---- الثيمات ----
+const THEMES = {
+  water:   { accent:'#00d2ff', gold:'#ffd700', bg1:'#0d1b2a', bg2:'#1b263b' },
+  fire:    { accent:'#ff4500', gold:'#ffcc00', bg1:'#1a0a05', bg2:'#2b1005' },
+  emerald: { accent:'#00e676', gold:'#ffee55', bg1:'#041a0e', bg2:'#0a2e18' },
+  gold:    { accent:'#ffd700', gold:'#fff4b0', bg1:'#1a1500', bg2:'#2b2200' },
+  purple:  { accent:'#9d4edd', gold:'#ffd700', bg1:'#100520', bg2:'#1e0a3a' }
+};
+document.querySelectorAll('.theme-dot').forEach(dot => {
+  dot.addEventListener('click', () => {
+    const t = THEMES[dot.dataset.theme];
+    document.documentElement.style.setProperty('--accent', t.accent);
+    document.documentElement.style.setProperty('--gold', t.gold);
+    document.documentElement.style.setProperty('--bg1', t.bg1);
+    document.documentElement.style.setProperty('--bg2', t.bg2);
+    document.querySelectorAll('.theme-dot').forEach(d => d.classList.remove('active'));
+    dot.classList.add('active');
+    state.theme = dot.dataset.theme;
+    toast('🎨 تم تغيير الثيم');
+  });
+});
+
+// ---- أمواج متحركة ----
+const wc = document.getElementById('waves');
+const wctx = wc.getContext('2d');
+let waveT = 0;
+function resizeW() {
+  wc.width = window.innerWidth;
+  wc.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeW);
+resizeW();
+
+function drawWaves() {
+  const W = wc.width, H = wc.height;
+  wctx.clearRect(0, 0, W, H);
+
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#00d2ff';
+  const bg1 = getComputedStyle(document.documentElement).getPropertyValue('--bg1').trim() || '#0d1b2a';
+  const bg2 = getComputedStyle(document.documentElement).getPropertyValue('--bg2').trim() || '#1b263b';
+
+  const layers = [
+    { color: bg1, amp: 26, freq: 0.008, off: 0, alpha: 0.75 },
+    { color: bg2, amp: 20, freq: 0.013, off: 1.6, alpha: 0.65 },
+    { color: accent, amp: 14, freq: 0.02, off: 3.1, alpha: 0.15 }
+  ];
+
+  layers.forEach(l => {
+    wctx.beginPath();
+    wctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 6) {
+      const y = H - 70 - Math.sin(x * l.freq + waveT + l.off) * l.amp;
+      wctx.lineTo(x, y);
+    }
+    wctx.lineTo(W, H);
+    wctx.closePath();
+    wctx.fillStyle = l.color;
+    wctx.globalAlpha = l.alpha;
+    wctx.fill();
+  });
+  wctx.globalAlpha = 1;
+  waveT += 0.045;
+  requestAnimationFrame(drawWaves);
+}
+drawWaves();
+
+// ---- أصوات ----
+let actx = null;
+function playBeep(freq, dur) {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime;
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.06, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain).connect(actx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  } catch(e) {}
+}
+
+// ---- قطرات ----
+document.addEventListener('pointerdown', (e) => {
+  const r = document.createElement('div');
+  r.className = 'ripple';
+  r.style.left = (e.clientX - 5) + 'px';
+  r.style.top = (e.clientY - 5) + 'px';
+  document.body.appendChild(r);
+  setTimeout(() => r.remove(), 900);
+});
+
+// ---- اختصارات ----
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); increment(); }
+  else if (e.key.toLowerCase() === 'a') toggleAuto();
+  else if (e.key.toLowerCase() === 'r') document.getElementById('resetBtn').click();
+});
+
+// ---- إقلاع ----
+loadData();
+updateUI();
+window.addEventListener('beforeunload', () => saveData(true));
+
+// حماية من فقدان التمرير على الجوال
+document.addEventListener('touchmove', (e) => {
+  if (e.target.closest('.panel')) e.preventDefault();
+}, {passive:false});
+</script>
+</body>
+</html>
