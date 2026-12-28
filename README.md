@@ -47,7 +47,12 @@
 - ✅ **3 ثيمات** عشوائية
 - ✅ **نوافذ حوار** — تغيير الهدف، الإحصائيات، حول، تعليمات
 
----
+---## 👨‍💻 المطور
+
+**humzahali182-spec**
+
+- 📧 البريد الإلكتروني: [humzahali182@gmail.com](mailto:humzahali182@gmail.com)
+- 🐙 GitHub: [@humzahali182-spec](https://github.com/humzahali182-spec)
 
 ## 🚀 التشغيل
 
